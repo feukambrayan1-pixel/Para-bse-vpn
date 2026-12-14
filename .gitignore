@@ -1,0 +1,8 @@
+.env
+node_modules/
+cookies.txt
+reseller-cookies.txt
+para-tech-vpn.json
+*.backup
+*.backup-*
+.DS_Store
