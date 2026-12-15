@@ -117,7 +117,7 @@ public class ParaTechSshClient {
 
             // PARA_TECH_PROTECTED_SSH_SOCKET_V1
             if (vpnService != null) {
-                jsch.setSocketFactory(new com.jcraft.jsch.SocketFactory() {
+                newSession.setSocketFactory(new com.jcraft.jsch.SocketFactory() {
                     @Override
                     public Socket createSocket(String socketHost, int socketPort)
                             throws IOException {
