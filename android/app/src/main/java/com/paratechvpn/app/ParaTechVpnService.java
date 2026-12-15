@@ -6,6 +6,12 @@ import android.os.ParcelFileDescriptor;
 
 public class ParaTechVpnService extends VpnService {
 
+    // PARA_TECH_TUNNEL_COMPONENTS_V1
+    private ParaTechSshClient sshClient;
+    private ParaTechSocks5Server socks5Server;
+    private static final int SOCKS_LOCAL_PORT = 10808;
+
+
     // PARA_TECH_VPN_SERVICE_CLASS_V1
     private ParcelFileDescriptor vpnInterface;
 

@@ -22,7 +22,11 @@ public final class HevTunnelManager {
             int socksPort) {
 
         if (started) {
-            return TProxyService.TProxyIsRunning();
+            if (TProxyService.TProxyIsRunning()) {
+                return true;
+            }
+            // Réinitialiser un état devenu obsolète.
+            started = false;
         }
 
         if (context == null || tun == null
