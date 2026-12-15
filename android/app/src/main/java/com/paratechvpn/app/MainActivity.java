@@ -789,23 +789,51 @@ public class MainActivity extends Activity {
         });
     }
 
+
+    // PARA_TECH_NAVIGATION_V2
     private void buildNavigation() {
         navigation = new LinearLayout(this);
+        navigation.setOrientation(LinearLayout.HORIZONTAL);
         navigation.setGravity(Gravity.CENTER);
+        navigation.setPadding(5, 5, 5, 5);
         navigation.setBackground(rounded(panel, 18));
 
         String[] pages = {
             "ACCUEIL", "PROFILS", "PAYLOAD", "JOURNAL", "PLUS"
         };
 
-        for (String item : pages) {
+        String[] icons = {
+            "⌂", "♙", "⇄", "▤", "⚙"
+        };
+
+        for (int i = 0; i < pages.length; i++) {
+            final String item = pages[i];
             String destination =
                 item.equals("PLUS") ? "PARAMÈTRES" : item;
-            TextView tab = label(item, 9,
-                currentPage.equals(destination) ? blue : muted);
+
+            boolean active = currentPage.equals(destination);
+
+            LinearLayout tabContainer = new LinearLayout(this);
+            tabContainer.setOrientation(LinearLayout.VERTICAL);
+            tabContainer.setGravity(Gravity.CENTER);
+            tabContainer.setPadding(2, 6, 2, 6);
+
+            if (active) {
+                tabContainer.setBackground(rounded(bg, 12));
+            }
+
+            TextView icon = label(icons[i], 18, active ? blue : muted);
+            icon.setGravity(Gravity.CENTER);
+            tabContainer.addView(icon);
+
+            TextView tab = label(item, 9, active ? blue : muted);
             tab.setGravity(Gravity.CENTER);
-            tab.setOnClickListener(v -> openPage(destination));
-            navigation.addView(tab,
+            tab.setTypeface(null, Typeface.BOLD);
+            tabContainer.addView(tab);
+
+            tabContainer.setOnClickListener(v -> openPage(destination));
+
+            navigation.addView(tabContainer,
                 new LinearLayout.LayoutParams(0, 58, 1));
         }
     }
