@@ -1,6 +1,7 @@
 package com.paratechvpn.app;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.view.Gravity;
@@ -96,6 +97,13 @@ public class SshSettingsActivity extends Activity {
         layout.addView(saveFingerprint);
         saveFingerprint.setOnClickListener(v -> saveFingerprint());
 
+
+        // PARA_TECH_SSH_TEST_BUTTON_V1
+        Button testConnection = new Button(this);
+        testConnection.setText("TESTER LA CONNEXION SSH");
+        layout.addView(testConnection);
+        testConnection.setOnClickListener(v -> openSshTest());
+
         setContentView(layout);
     }
 
@@ -106,6 +114,43 @@ public class SshSettingsActivity extends Activity {
         e.setTextColor(Color.WHITE);
         e.setHintTextColor(Color.LTGRAY);
         return e;
+    }
+
+
+    private void openSshTest() {
+        try {
+            String server = host.getText().toString().trim();
+            int portNumber = Integer.parseInt(
+                port.getText().toString().trim()
+            );
+            String user = username.getText().toString().trim();
+
+            if (server.isEmpty() || user.isEmpty()
+                    || portNumber < 1 || portNumber > 65535) {
+                showError("Vérifie le serveur, le port et le nom utilisateur.");
+                return;
+            }
+
+            SshConfigStore.save(
+                this,
+                server,
+                portNumber,
+                user,
+                password.getText().toString()
+            );
+
+            password.setText("");
+
+            startActivity(new Intent(
+                SshSettingsActivity.this,
+                SshTestActivity.class
+            ));
+
+        } catch (NumberFormatException e) {
+            showError("Le port SSH doit être un nombre valide.");
+        } catch (Exception e) {
+            showError("Impossible d'enregistrer : " + e.getMessage());
+        }
     }
 
     private void saveSettings() {
