@@ -24,6 +24,7 @@ public class NpvFilesActivity extends Activity {
     private EditText name, host, port, username, payload;
     private JSONArray configs = new JSONArray();
     private JSONObject pendingExport;
+    private JSONObject editingConfig;
 
     private final int bg = Color.rgb(7, 16, 34);
     private final int panel = Color.rgb(17, 34, 61);
@@ -156,6 +157,20 @@ public class NpvFilesActivity extends Activity {
             return null;
         }
 
+        String portValue = port.getText().toString().trim();
+        if (!portValue.isEmpty()) {
+            try {
+                int portNumber = Integer.parseInt(portValue);
+                if (portNumber < 1 || portNumber > 65535) {
+                    port.setError("Port entre 1 et 65535");
+                    return null;
+                }
+            } catch (NumberFormatException e) {
+                port.setError("Port invalide");
+                return null;
+            }
+        }
+
         JSONObject obj = new JSONObject();
         obj.put("format", "para-tech-vpn-profile");
         obj.put("version", 1);
@@ -172,7 +187,33 @@ public class NpvFilesActivity extends Activity {
             JSONObject obj = makeConfig();
             if (obj == null) return;
 
-            configs.put(obj);
+            if (editingConfig != null) {
+                JSONArray updated = new JSONArray();
+                boolean replaced = false;
+
+                for (int i = 0; i < configs.length(); i++) {
+                    JSONObject item = configs.optJSONObject(i);
+
+                    if (item == editingConfig) {
+                        updated.put(obj);
+                        replaced = true;
+                    } else if (item != null) {
+                        updated.put(item);
+                    }
+                }
+
+                if (!replaced) {
+                    updated.put(obj);
+                }
+
+                configs = updated;
+                editingConfig = null;
+                message("Configuration modifiée.");
+            } else {
+                configs.put(obj);
+                message("Nouvelle configuration enregistrée.");
+            }
+
             saveConfigs();
             pendingExport = obj;
             refreshList();
@@ -289,6 +330,11 @@ public class NpvFilesActivity extends Activity {
             );
             row.addView(info);
 
+            Button edit = new Button(this);
+            edit.setText("MODIFIER");
+            edit.setOnClickListener(v -> loadIntoForm(selected));
+            row.addView(edit);
+
             Button export = new Button(this);
             export.setText("EXPORTER");
             export.setOnClickListener(v -> {
@@ -309,6 +355,20 @@ public class NpvFilesActivity extends Activity {
             lp.setMargins(0, 6, 0, 6);
             list.addView(row, lp);
         }
+    }
+
+
+    private void loadIntoForm(JSONObject obj) {
+        editingConfig = obj;
+
+        name.setText(obj.optString("name", ""));
+        host.setText(obj.optString("host", ""));
+        port.setText(obj.optString("port", ""));
+        username.setText(obj.optString("username", ""));
+        payload.setText(obj.optString("payload", ""));
+
+        message("Configuration chargée. Modifie les champs puis enregistre.");
+        name.requestFocus();
     }
 
     private void removeConfig(JSONObject selected) {
