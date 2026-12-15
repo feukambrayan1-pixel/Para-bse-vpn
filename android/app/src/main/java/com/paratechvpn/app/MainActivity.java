@@ -556,7 +556,8 @@ public class MainActivity extends Activity {
         // PARA_TECH_PROFILE_EDIT_V1
         final String[] editingProfile = {null};
 
-        Runnable refreshProfiles = () -> {
+        final Runnable[] refreshProfiles = new Runnable[1];
+        refreshProfiles[0] = () -> {
             profileList.removeAllViews();
             org.json.JSONArray profiles =
                 LocalProfileStore.getProfiles(this);
@@ -601,7 +602,7 @@ public class MainActivity extends Activity {
                         }
                         Toast.makeText(this, "Profil sélectionné : " + name,
                             Toast.LENGTH_SHORT).show();
-                        refreshProfiles.run();
+                        refreshProfiles[0].run() ;
                     }
                 });
                 row.addView(select);
@@ -619,7 +620,7 @@ public class MainActivity extends Activity {
                 delete.setTextSize(9);
                 delete.setOnClickListener(v -> {
                     LocalProfileStore.deleteProfile(this, name);
-                    refreshProfiles.run();
+                    refreshProfiles[0].run() ;
                 });
                 row.addView(delete);
 
@@ -646,10 +647,10 @@ public class MainActivity extends Activity {
             savedProfile.setText(ok
                 ? "Profil enregistré sur ce téléphone."
                 : "Erreur pendant l'enregistrement.");
-            refreshProfiles.run();
+            refreshProfiles[0].run() ;
         });
 
-        refreshProfiles.run();
+        refreshProfiles[0].run() ;
     }
 
 
