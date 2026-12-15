@@ -318,6 +318,15 @@ public class MainActivity extends Activity {
     private void buildSettingsPage() {
         content.addView(label("PARAMÈTRES", 22, white));
 
+          // PARA_TECH_SSH_SETTINGS_ACCESS_V1
+          Button sshSettingsButton = action("PARAMÈTRES SSH");
+          sshSettingsButton.setOnClickListener(v ->
+              startActivity(new android.content.Intent(
+                  this, SshSettingsActivity.class
+              ))
+          );
+
+
         android.content.SharedPreferences prefs =
             getSharedPreferences("para_tech_settings", MODE_PRIVATE);
 
