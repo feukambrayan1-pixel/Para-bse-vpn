@@ -453,7 +453,6 @@ public class MainActivity extends Activity {
 
         Button changeProfileButton = action("CHANGER DE PROFIL");
         changeProfileButton.setOnClickListener(v -> openPage("PROFILS"));
-        content.addView(changeProfileButton);
 
         Button npvButton = action("MES CONFIGURATIONS NPV");
         npvButton.setOnClickListener(v -> {
@@ -461,7 +460,6 @@ public class MainActivity extends Activity {
                 this, NpvFilesActivity.class
             ));
         });
-        content.addView(npvButton);
 
         Button profilesButton = action("MES PROFILS");
         profilesButton.setOnClickListener(v -> openPage("PROFILS"));
