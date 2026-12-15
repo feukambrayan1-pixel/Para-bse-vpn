@@ -521,7 +521,8 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
-    // PARA_TECH_PROFILE_SELECTION_V1\n    private void buildProfileForm() {
+    // PARA_TECH_PROFILE_SELECTION_V1
+    private void buildProfileForm() {
         content.addView(label("NOUVEAU PROFIL", 20, white));
 
         profileName = field("Nom du profil", InputType.TYPE_CLASS_TEXT);
