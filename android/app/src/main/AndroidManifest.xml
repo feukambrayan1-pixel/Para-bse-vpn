@@ -19,5 +19,6 @@
         <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="VPN tunnel connection" /></service>
 
             <activity android:name=".SshSettingsActivity" android:exported="false" />
+            <activity android:name=".NpvFilesActivity" android:exported="false" />
     </application>
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE" /><uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" /></manifest>

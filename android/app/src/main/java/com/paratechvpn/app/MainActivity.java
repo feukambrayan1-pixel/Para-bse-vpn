@@ -227,6 +227,15 @@ public class MainActivity extends Activity {
 
     private void buildPayloadForm() {
         content.addView(label("CONFIGURATION PAYLOAD", 20, white));
+        Button filesButton = new Button(this);
+        filesButton.setText("GESTIONNAIRE DE FICHIERS .NPV");
+        filesButton.setOnClickListener(v -> {
+            startActivity(new android.content.Intent(
+                this, NpvFilesActivity.class
+            ));
+        });
+        content.addView(filesButton);
+
 
         payloadText = field("Saisissez votre Payload",
             InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
