@@ -13,6 +13,7 @@ public class ParaTechVpnService extends VpnService {
     // PARA_TECH_BACKGROUND_START_V1
     private volatile boolean stopping = false;
     private volatile boolean startupRunning = false;
+    private volatile String startupError = "";
 
 
 
@@ -62,11 +63,18 @@ public class ParaTechVpnService extends VpnService {
         sshClient = new ParaTechSshClient();
 
         if (!sshClient.connectSaved(this, this)) {
-            showVpnNotification(sshClient.getLastError());
+            startupError = sshClient.getLastError();
+            if (startupError == null || startupError.trim().isEmpty()) {
+                startupError = "Erreur SSH inconnue.";
+            }
+            android.util.Log.e("PARA_VPN", "Échec SSH : " + startupError);
+            showVpnNotification(startupError);
             sshClient.disconnect();
             sshClient = null;
             return false;
         }
+
+        startupError = "";
 
         showVpnNotification("Connexion SSH sécurisée établie.");
         return true;
@@ -87,8 +95,9 @@ public class ParaTechVpnService extends VpnService {
             try {
                 if (!startSshConnection()) {
                     throw new IllegalStateException(
-                        sshClient == null ? "Connexion SSH impossible."
-                            : sshClient.getLastError()
+                        startupError.isEmpty()
+                            ? "Connexion SSH impossible."
+                            : startupError
                     );
                 }
 
@@ -132,6 +141,7 @@ public class ParaTechVpnService extends VpnService {
                 );
 
             } catch (Exception e) {
+                android.util.Log.e("PARA_VPN", "Échec démarrage VPN", e);
                 stopVpn();
                 VpnStatus.setConnected(this, false);
                 String message = e.getMessage();
