@@ -22,7 +22,16 @@ public class ParaTechSshClient {
                 return false;
             }
 
-            return connect(host, port, username, password);
+            String fingerprint =
+                SshHostKeyStore.getFingerprint(context, host, port);
+
+            if (fingerprint == null || fingerprint.isEmpty()) {
+                return false;
+            }
+
+            return connectVerified(
+                context, host, port, username, password
+            );
 
         } catch (Exception e) {
             disconnect();
@@ -30,14 +39,14 @@ public class ParaTechSshClient {
         }
     }
 
-    public synchronized boolean connect(
+    private synchronized boolean connectVerified(
+            Context context,
             String host,
             int port,
             String username,
             String password
     ) {
         disconnect();
-
         Session newSession = null;
 
         try {
@@ -50,19 +59,23 @@ public class ParaTechSshClient {
 
             JSch jsch = new JSch();
 
+            jsch.setHostKeyRepository(
+                SshHostKeyStore.createRepository(context, host, port)
+            );
+
             newSession = jsch.getSession(
-                username.trim(),
-                host.trim(),
-                port
+                username.trim(), host.trim(), port
             );
 
             newSession.setPassword(password);
 
             Properties config = new Properties();
             config.put("StrictHostKeyChecking", "yes");
+            config.put("HostKeyAlias",
+                host.trim().toLowerCase() + ":" + port);
+
             newSession.setConfig(config);
             newSession.setTimeout(15000);
-
             newSession.connect(15000);
 
             if (!newSession.isConnected()) {
@@ -80,6 +93,16 @@ public class ParaTechSshClient {
             session = null;
             return false;
         }
+    }
+
+    // Connexion sans empreinte vérifiée interdite.
+    public synchronized boolean connect(
+            String host,
+            int port,
+            String username,
+            String password
+    ) {
+        return false;
     }
 
     public synchronized boolean isConnected() {
