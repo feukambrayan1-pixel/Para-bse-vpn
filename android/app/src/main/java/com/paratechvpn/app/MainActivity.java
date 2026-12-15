@@ -46,6 +46,11 @@ public class MainActivity extends Activity {
     private EditText profileName, host, port, username, password;
     private EditText payloadText;
     private TextView savedProfile, savedPayload;
+
+    // PARA_TECH_PROFILE_TRANSFER_V1
+    private static final int REQUEST_EXPORT_PROFILE = 1601;
+    private static final int REQUEST_IMPORT_PROFILE = 1602;
+    private org.json.JSONObject pendingProfileExport;
     // PARA_TECH_HISTORY_V1
     private void saveHistory(String event, String profile, long duration) {
         android.content.SharedPreferences prefs =
@@ -478,6 +483,17 @@ public class MainActivity extends Activity {
         profileList.setOrientation(LinearLayout.VERTICAL);
         content.addView(profileList);
 
+        Button importProfileButton = new Button(this);
+        importProfileButton.setText("IMPORTER UN PROFIL JSON");
+        importProfileButton.setOnClickListener(v -> {
+            android.content.Intent intent =
+                new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+            intent.setType("application/json");
+            startActivityForResult(intent, REQUEST_IMPORT_PROFILE);
+        });
+        content.addView(importProfileButton);
+
         // PARA_TECH_PROFILE_EDIT_V1
         final String[] editingProfile = {null};
 
@@ -523,6 +539,14 @@ public class MainActivity extends Activity {
                 });
                 row.addView(select);
 
+                Button export = new Button(this);
+                export.setText("EXPORTER");
+                export.setTextSize(9);
+                export.setOnClickListener(v -> {
+                    exportProfileFile(item);
+                });
+                row.addView(export);
+
                 Button delete = new Button(this);
                 delete.setText("SUPPRIMER");
                 delete.setTextSize(9);
@@ -559,6 +583,107 @@ public class MainActivity extends Activity {
         });
 
         refreshProfiles.run();
+    }
+
+
+    // PARA_TECH_PROFILE_TRANSFER_V1
+    private void exportProfileFile(org.json.JSONObject profile) {
+        try {
+            pendingProfileExport = new org.json.JSONObject();
+            pendingProfileExport.put("format", "PARA_TECH_VPN_PROFILE");
+            pendingProfileExport.put("version", 1);
+            pendingProfileExport.put("profile", new org.json.JSONObject(profile.toString()));
+
+            String name = profile.optString("name", "profil")
+                .replaceAll("[^a-zA-Z0-9_-]", "_");
+
+            android.content.Intent intent =
+                new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT);
+            intent.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+            intent.setType("application/json");
+            intent.putExtra(android.content.Intent.EXTRA_TITLE, name + ".json");
+            startActivityForResult(intent, REQUEST_EXPORT_PROFILE);
+        } catch (Exception e) {
+            Toast.makeText(this, "Erreur de préparation du profil.",
+                Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode,
+                                    android.content.Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+            pendingProfileExport = null;
+            return;
+        }
+
+        try {
+            if (requestCode == REQUEST_EXPORT_PROFILE) {
+                if (pendingProfileExport == null) return;
+
+                java.io.OutputStream output =
+                    getContentResolver().openOutputStream(data.getData());
+
+                if (output == null) throw new java.io.IOException("Fichier inaccessible.");
+
+                try (java.io.OutputStreamWriter writer =
+                         new java.io.OutputStreamWriter(output, "UTF-8")) {
+                    writer.write(pendingProfileExport.toString(2));
+                    writer.flush();
+                }
+
+                pendingProfileExport = null;
+                Toast.makeText(this, "Profil exporté avec succès.",
+                    Toast.LENGTH_LONG).show();
+
+            } else if (requestCode == REQUEST_IMPORT_PROFILE) {
+                StringBuilder contentText = new StringBuilder();
+
+                try (java.io.BufferedReader reader =
+                    new java.io.BufferedReader(
+                        new java.io.InputStreamReader(
+                            getContentResolver().openInputStream(data.getData()),
+                            "UTF-8"
+                        )
+                    )) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        contentText.append(line);
+                    }
+                }
+
+                org.json.JSONObject root =
+                    new org.json.JSONObject(contentText.toString());
+
+                org.json.JSONObject profile = root.optJSONObject("profile");
+                if (profile == null) profile = root;
+
+                String name = profile.optString("name", "").trim();
+                if (name.isEmpty()) {
+                    throw new Exception("Le fichier ne contient pas de nom de profil.");
+                }
+
+                boolean saved = LocalProfileStore.saveProfile(
+                    this,
+                    name,
+                    profile.optString("host", ""),
+                    profile.optString("port", ""),
+                    profile.optString("username", "")
+                );
+
+                if (!saved) throw new Exception("Enregistrement impossible.");
+
+                Toast.makeText(this, "Profil importé : " + name,
+                    Toast.LENGTH_LONG).show();
+
+                openPage("PROFILS");
+            }
+        } catch (Exception e) {
+            Toast.makeText(this, "Erreur : " + e.getMessage(),
+                Toast.LENGTH_LONG).show();
+        }
     }
 
     private void buildPayloadForm() {
