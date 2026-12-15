@@ -319,9 +319,29 @@ public class NpvFilesActivity extends Activity {
         }
     }
 
+
+    // PARA_TECH_NPV_SUMMARY_V1
+    private void addNpvSummary() {
+        String activeName = getSharedPreferences("para_npv_files", MODE_PRIVATE)
+            .getString("selected_config_name", "");
+
+        TextView summary = label(
+            "MES CONFIGURATIONS NPV\\n" +
+            "Nombre enregistré : " + configs.length() + "\\n" +
+            "Configuration active : " +
+            (activeName.isEmpty() ? "Aucune" : activeName + ".npv"),
+            15
+        );
+
+        summary.setPadding(16, 16, 16, 16);
+        summary.setBackground(rounded(panel));
+        list.addView(summary, 0);
+    }
+
     private void refreshList() {
         if (list == null) return;
         list.removeAllViews();
+        addNpvSummary();
 
         for (int i = 0; i < configs.length(); i++) {
             JSONObject obj = configs.optJSONObject(i);
