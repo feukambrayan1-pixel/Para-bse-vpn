@@ -1,242 +1,217 @@
 package com.paratechvpn.app;
 
 import android.app.Activity;
-import android.net.VpnService;
-import android.content.Intent;
 import android.os.Bundle;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.*;
 import android.text.InputType;
 
 public class MainActivity extends Activity {
 
-    private LinearLayout root, content;
-    private TextView status;
-    private static final int VPN_REQUEST = 1001;
+    private LinearLayout root, content, navigation;
+    private String currentPage = "ACCUEIL";
 
-    private final int bg = Color.rgb(9, 18, 35);
-    private final int panel = Color.rgb(20, 35, 57);
-    private final int blue = Color.rgb(0, 174, 239);
+    private final int bg = Color.rgb(7, 16, 34);
+    private final int panel = Color.rgb(17, 34, 61);
+    private final int blue = Color.rgb(0, 174, 255);
+    private final int white = Color.WHITE;
+    private final int muted = Color.rgb(170, 185, 205);
+
+    private EditText profileName, host, port, username, password;
+    private EditText payloadText;
+    private TextView savedProfile, savedPayload;
 
     @Override
-    public void onCreate(Bundle b) {
-        super.onCreate(b);
-        showHome();
+    public void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().setStatusBarColor(Color.rgb(7, 16, 34));
+        getWindow().setNavigationBarColor(Color.rgb(7, 16, 34));
+        openPage("ACCUEIL");
     }
 
-    private void base(String title) {
-        root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(18, 20, 18, 12);
-        root.setBackgroundColor(bg);
-
-        TextView heading = new TextView(this);
-        heading.setText("PARA TECH VPN");
-        heading.setTextColor(blue);
-        heading.setTextSize(25);
-        heading.setGravity(Gravity.CENTER);
-        heading.setPadding(5, 10, 5, 15);
-        root.addView(heading);
-
-        TextView section = new TextView(this);
-        section.setText(title);
-        section.setTextColor(Color.WHITE);
-        section.setTextSize(19);
-        section.setPadding(5, 8, 5, 14);
-        root.addView(section);
-
-        ScrollView scroll = new ScrollView(this);
-        content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        scroll.addView(content);
-        root.addView(scroll, new LinearLayout.LayoutParams(
-            -1, 0, 1
-        ));
-
-        LinearLayout nav = new LinearLayout(this);
-        nav.setOrientation(LinearLayout.HORIZONTAL);
-        String[] names = {"Accueil", "SSH", "Payload", "Journal", "Réglages"};
-        Runnable[] actions = {
-            () -> showHome(),
-            () -> showSSH(),
-            () -> showPayload(),
-            () -> showLogs(),
-            () -> showSettings()
-        };
-
-        for (int i = 0; i < names.length; i++) {
-            final int index = i;
-            Button button = new Button(this);
-            button.setText(names[i]);
-            button.setTextSize(9);
-            button.setPadding(1, 5, 1, 5);
-            button.setOnClickListener(v -> actions[index].run());
-            nav.addView(button, new LinearLayout.LayoutParams(0, -2, 1));
-        }
-
-        root.addView(nav);
-        setContentView(root);
+    private GradientDrawable rounded(int color, int radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(radius);
+        return d;
     }
 
-    private void addText(String value, int size) {
+    private TextView label(String value, int size, int color) {
         TextView t = new TextView(this);
         t.setText(value);
-        t.setTextColor(Color.WHITE);
         t.setTextSize(size);
-        t.setPadding(12, 12, 12, 12);
-        content.addView(t);
+        t.setTextColor(color);
+        t.setPadding(8, 12, 8, 12);
+        return t;
+    }
+
+    private void card(String title, String detail) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(15, 12, 15, 12);
+        box.setBackground(rounded(panel, 18));
+        TextView h = label(title, 16, white);
+        h.setTypeface(null, Typeface.BOLD);
+        box.addView(h);
+        box.addView(label(detail, 13, muted));
+        LinearLayout.LayoutParams lp =
+            new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, 7, 0, 7);
+        content.addView(box, lp);
     }
 
     private EditText field(String hint, int type) {
         EditText e = new EditText(this);
-        e.setHint(hint);
-        e.setTextColor(Color.WHITE);
-        e.setHintTextColor(Color.LTGRAY);
-        e.setInputType(type);
         e.setSingleLine(true);
-        e.setPadding(12, 8, 12, 8);
-        content.addView(e);
+        e.setHint(hint);
+        e.setTextColor(white);
+        e.setHintTextColor(muted);
+        e.setTextSize(14);
+        e.setInputType(type);
+        e.setPadding(14, 10, 14, 10);
+        e.setBackground(rounded(panel, 14));
+        LinearLayout.LayoutParams lp =
+            new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, 6, 0, 6);
+        content.addView(e, lp);
         return e;
     }
 
-    private Button action(String label, Runnable task) {
+    private Button action(String title) {
         Button b = new Button(this);
-        b.setText(label);
-        b.setOnClickListener(v -> task.run());
-        content.addView(b);
+        b.setText(title);
+        b.setTextColor(white);
+        b.setTextSize(14);
+        b.setTypeface(null, Typeface.BOLD);
+        b.setBackground(rounded(blue, 16));
+        LinearLayout.LayoutParams lp =
+            new LinearLayout.LayoutParams(-1, -2);
+        lp.setMargins(0, 10, 0, 10);
+        content.addView(b, lp);
         return b;
     }
 
-    private void showHome() {
-        base("ACCUEIL");
-        addText("Bienvenue dans PARA TECH VPN", 20);
+    private void openPage(String page) {
+        currentPage = page;
 
-        status = new TextView(this);
-        status.setText("STATUT : DÉCONNECTÉ");
-        status.setTextColor(Color.YELLOW);
-        status.setTextSize(18);
-        status.setGravity(Gravity.CENTER);
-        status.setPadding(15, 25, 15, 25);
-        content.addView(status);
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(16, 16, 16, 12);
+        root.setBackgroundColor(bg);
 
-        action("CONNECTER", this::requestConnection);
-        action("DÉCONNECTER", () -> {
-            status.setText("STATUT : DÉCONNECTÉ");
-            Toast.makeText(this,
-                "Aucune session SSH active à fermer.",
-                Toast.LENGTH_SHORT).show();
-        });
+        TextView header = label("PARA TECH VPN", 23, blue);
+        header.setGravity(Gravity.CENTER);
+        header.setTypeface(null, Typeface.BOLD);
+        root.addView(header);
 
-        addText("Configure ton serveur dans l'onglet SSH.", 14);
+        TextView sub = label(page, 12, muted);
+        sub.setGravity(Gravity.CENTER);
+        root.addView(sub);
+
+        ScrollView scroll = new ScrollView(this);
+        content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(0, 12, 0, 12);
+        scroll.addView(content);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        buildPage(page);
+        buildNavigation();
+        root.addView(navigation);
+        setContentView(root);
     }
 
-    private void requestConnection() {
-        Intent intent = VpnService.prepare(this);
-        if (intent != null) {
-            startActivityForResult(intent, VPN_REQUEST);
+    private void buildPage(String page) {
+        if (page.equals("ACCUEIL")) {
+            content.addView(label("Bienvenue sur PARA TECH VPN", 21, white));
+            card("Statut", "● DÉCONNECTÉ");
+            card("Mode", "Interface de configuration");
+            card("Version", "1.0.0");
+        } else if (page.equals("PROFILS")) {
+            buildProfileForm();
+        } else if (page.equals("PAYLOAD")) {
+            buildPayloadForm();
+        } else if (page.equals("JOURNAL")) {
+            content.addView(label("Historique", 21, white));
+            card("Activité", "Aucune connexion enregistrée.");
         } else {
-            Toast.makeText(this,
-                "Autorisation VPN déjà accordée. Le tunnel SSH doit encore être établi.",
-                Toast.LENGTH_LONG).show();
+            content.addView(label("Paramètres", 21, white));
+            card("Apparence", "PARA TECH VPN");
+            card("Version", "1.0.0");
+            card("Informations", "Application en mode interface.");
         }
     }
 
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == VPN_REQUEST) {
-            if (resultCode == RESULT_OK) {
-                Toast.makeText(this,
-                    "Autorisation accordée. Tunnel SSH non encore démarré.",
-                    Toast.LENGTH_LONG).show();
-            } else {
-                Toast.makeText(this,
-                    "Autorisation VPN refusée.",
-                    Toast.LENGTH_SHORT).show();
-            }
-        }
-    }
+    private void buildProfileForm() {
+        content.addView(label("NOUVEAU PROFIL", 20, white));
 
-    private void showSSH() {
-        base("CONFIGURATION SSH");
+        profileName = field("Nom du profil", InputType.TYPE_CLASS_TEXT);
+        host = field("Adresse du serveur (facultatif)",
+            InputType.TYPE_CLASS_TEXT);
+        port = field("Port", InputType.TYPE_CLASS_NUMBER);
+        username = field("Nom d'utilisateur",
+            InputType.TYPE_CLASS_TEXT);
+        password = field("Mot de passe",
+            InputType.TYPE_CLASS_TEXT |
+            InputType.TYPE_TEXT_VARIATION_PASSWORD);
 
-        EditText profile = field("Nom du profil", InputType.TYPE_CLASS_TEXT);
-        EditText host = field("Adresse du serveur", InputType.TYPE_CLASS_TEXT);
-        EditText port = field("Port SSH", InputType.TYPE_CLASS_NUMBER);
-        EditText username = field("Nom utilisateur", InputType.TYPE_CLASS_TEXT);
-        EditText password = field("Mot de passe",
-            InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        savedProfile = label("", 13, blue);
+        content.addView(savedProfile);
 
-        try {
-            String[] saved = SshProfileStore.load(this);
-            host.setText(saved[0]);
-            port.setText(saved[1]);
-            username.setText(saved[2]);
-            password.setText(saved[3]);
-            profile.setText("Mon profil SSH");
-        } catch (Exception e) {
-            Toast.makeText(this, "Impossible de charger le profil.",
-                Toast.LENGTH_LONG).show();
-        }
-
-        action("ENREGISTRER LE PROFIL", () -> {
-            String h = host.getText().toString().trim();
-            String p = port.getText().toString().trim();
-            String u = username.getText().toString().trim();
-            String pw = password.getText().toString();
-
-            if (h.isEmpty() || u.isEmpty() || pw.isEmpty()) {
-                Toast.makeText(this, "Remplis le serveur, utilisateur et mot de passe.",
-                    Toast.LENGTH_LONG).show();
+        action("ENREGISTRER LE PROFIL").setOnClickListener(v -> {
+            String name = profileName.getText().toString().trim();
+            if (name.isEmpty()) {
+                profileName.setError("Entrez un nom de profil");
                 return;
             }
-
-            try {
-                int number = Integer.parseInt(p);
-                if (number < 1 || number > 65535) {
-                    throw new NumberFormatException();
-                }
-
-                SshProfileStore.save(this, h, p, u, pw);
-                Toast.makeText(this, "Profil SSH enregistré de façon chiffrée.",
-                    Toast.LENGTH_LONG).show();
-            } catch (NumberFormatException e) {
-                Toast.makeText(this, "Port invalide.",
-                    Toast.LENGTH_LONG).show();
-            } catch (Exception e) {
-                Toast.makeText(this, "Erreur de sauvegarde sécurisée.",
-                    Toast.LENGTH_LONG).show();
-            }
+            savedProfile.setText("Profil préparé : " + name
+                + "\nLes paramètres ne sont pas connectés à un serveur.");
         });
     }
 
-    private void showPayload() {
-        base("CONFIGURATION PAYLOAD");
-        addText("Payload HTTP CONNECT", 16);
-        EditText payload = field("CONNECT [host]:[port] HTTP/1.1",
+    private void buildPayloadForm() {
+        content.addView(label("CONFIGURATION PAYLOAD", 20, white));
+
+        payloadText = field("Saisissez votre Payload",
             InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        payload.setSingleLine(false);
-        payload.setMinLines(4);
-        action("ENREGISTRER PAYLOAD", () ->
-            Toast.makeText(this,
-                "Payload affiché. Sauvegarde à raccorder.",
-                Toast.LENGTH_SHORT).show()
-        );
+        payloadText.setSingleLine(false);
+        payloadText.setMinLines(5);
+        payloadText.setGravity(Gravity.TOP | Gravity.START);
+
+        savedPayload = label("", 13, blue);
+        content.addView(savedPayload);
+
+        action("ENREGISTRER LE PAYLOAD").setOnClickListener(v -> {
+            String value = payloadText.getText().toString().trim();
+            if (value.isEmpty()) {
+                payloadText.setError("Saisissez un Payload");
+                return;
+            }
+            savedPayload.setText("Payload saisi dans l'interface.");
+        });
     }
 
-    private void showLogs() {
-        base("JOURNAL");
-        addText("PARA TECH VPN démarré.", 14);
-        addText("Aucune session SSH active.", 14);
-        addText("Le transport VPN reste à intégrer.", 14);
-    }
+    private void buildNavigation() {
+        navigation = new LinearLayout(this);
+        navigation.setGravity(Gravity.CENTER);
+        navigation.setBackground(rounded(panel, 18));
 
-    private void showSettings() {
-        base("PARAMÈTRES");
-        addText("PARA TECH VPN — Version 1.0.0", 16);
-        addText("Configuration et sécurité", 16);
-        addText("Les mots de passe devront être conservés dans le stockage sécurisé Android.", 14);
+        String[] pages = {
+            "ACCUEIL", "PROFILS", "PAYLOAD", "JOURNAL", "PLUS"
+        };
+
+        for (String item : pages) {
+            String destination =
+                item.equals("PLUS") ? "PARAMÈTRES" : item;
+            TextView tab = label(item, 9,
+                currentPage.equals(destination) ? blue : muted);
+            tab.setGravity(Gravity.CENTER);
+            tab.setOnClickListener(v -> openPage(destination));
+            navigation.addView(tab,
+                new LinearLayout.LayoutParams(0, 58, 1));
+        }
     }
 }
