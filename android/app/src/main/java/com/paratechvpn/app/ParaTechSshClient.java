@@ -1,6 +1,12 @@
 package com.paratechvpn.app;
 
 import android.content.Context;
+import android.net.VpnService;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.Socket;
+import java.net.InetSocketAddress;
 
 import com.jcraft.jsch.JSch;
 import com.jcraft.jsch.Session;
@@ -20,6 +26,11 @@ public class ParaTechSshClient {
     }
 
     public synchronized boolean connectSaved(Context context) {
+        return connectSaved(context, null);
+    }
+
+    public synchronized boolean connectSaved(
+            Context context, VpnService vpnService) {
         try {
             String host = SshConfigStore.getHost(context);
             int port = SshConfigStore.getPort(context);
@@ -40,7 +51,7 @@ public class ParaTechSshClient {
             }
 
             return connectVerified(
-                context, host, port, username, password
+                context, host, port, username, password, vpnService
             );
 
         } catch (Exception e) {
@@ -55,7 +66,8 @@ public class ParaTechSshClient {
             String host,
             int port,
             String username,
-            String password
+            String password,
+            VpnService vpnService
     ) {
         disconnect();
         Session newSession = null;
@@ -102,6 +114,43 @@ public class ParaTechSshClient {
 
             newSession.setConfig(config);
             newSession.setTimeout(15000);
+
+            // PARA_TECH_PROTECTED_SSH_SOCKET_V1
+            if (vpnService != null) {
+                jsch.setSocketFactory(new com.jcraft.jsch.SocketFactory() {
+                    @Override
+                    public Socket createSocket(String socketHost, int socketPort)
+                            throws IOException {
+                        Socket socket = new Socket();
+
+                        if (!vpnService.protect(socket)) {
+                            socket.close();
+                            throw new IOException(
+                                "Android n'a pas pu protéger le socket SSH."
+                            );
+                        }
+
+                        socket.connect(
+                            new InetSocketAddress(socketHost, socketPort),
+                            15000
+                        );
+                        return socket;
+                    }
+
+                    @Override
+                    public InputStream getInputStream(Socket socket)
+                            throws IOException {
+                        return socket.getInputStream();
+                    }
+
+                    @Override
+                    public OutputStream getOutputStream(Socket socket)
+                            throws IOException {
+                        return socket.getOutputStream();
+                    }
+                });
+            }
+
             newSession.connect(15000);
 
             if (!newSession.isConnected()) {
