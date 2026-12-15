@@ -566,6 +566,14 @@ public class MainActivity extends Activity {
                 );
                 row.addView(info);
 
+                // PARA_TECH_PROFILE_ACTIVE_BADGE_V1
+                if (name.equals(LocalProfileStore.getSelectedProfileName(this))) {
+                    TextView activeBadge = label("✓ PROFIL ACTIF", 12, 0xFF21C77A);
+                    activeBadge.setTypeface(null, Typeface.BOLD);
+                    row.addView(activeBadge);
+                }
+
+
                 Button select = new Button(this);
                 select.setText(
                     name.equals(LocalProfileStore.getSelectedProfileName(this))
