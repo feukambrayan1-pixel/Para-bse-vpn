@@ -1,7 +1,6 @@
 package com.paratechvpn.app;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.util.Base64;
 
 import com.jcraft.jsch.HostKey;
@@ -36,7 +35,7 @@ public final class SshHostKeyStore {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .putString(alias(host, port), fingerprint.trim())
-            .apply();
+            .commit();
     }
 
     public static String getFingerprint(
@@ -48,20 +47,24 @@ public final class SshHostKeyStore {
             .getString(alias(host, port), null);
     }
 
+    private static String normalize(String fingerprint) {
+        if (fingerprint == null) return "";
+        return fingerprint.trim().replace("=", "");
+    }
+
     public static HostKeyRepository createRepository(
             Context context,
             String host,
             int port
     ) {
-        final String expected = getFingerprint(context, host, port);
-        final String expectedAlias = alias(host, port);
+        final String expected =
+            normalize(getFingerprint(context, host, port));
 
         return new HostKeyRepository() {
 
             @Override
             public int check(String receivedHost, byte[] key) {
-                if (expected == null || receivedHost == null
-                        || !expectedAlias.equalsIgnoreCase(receivedHost)) {
+                if (expected.isEmpty() || key == null) {
                     return NOT_INCLUDED;
                 }
 
@@ -70,8 +73,9 @@ public final class SshHostKeyStore {
                         .digest(key);
 
                     String actual = "SHA256:" +
-                        Base64.encodeToString(digest, Base64.NO_WRAP)
-                            .replace("=", "");
+                        Base64.encodeToString(digest, Base64.NO_WRAP);
+
+                    actual = normalize(actual);
 
                     return actual.equals(expected) ? OK : CHANGED;
 
@@ -98,7 +102,7 @@ public final class SshHostKeyStore {
             public HostKey[] getHostKey(String host, String type) {
                 return new HostKey[0];
             }
-        
+
             @Override
             public String getKnownHostsRepositoryID() {
                 return "PARA-TECH-VPN";
