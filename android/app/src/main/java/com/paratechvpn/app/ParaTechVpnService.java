@@ -67,7 +67,8 @@ public class ParaTechVpnService extends VpnService {
                 }
 
                 // PARA_TECH_INTERFACE_STATUS_V2
-                VpnStatus.setConnected(this, true);\n                showVpnNotification("Interface VPN créée - tunnel SSH non configuré");
+                VpnStatus.setConnected(this, true);
+                showVpnNotification("Interface VPN créée - tunnel SSH non configuré");
             }
             return START_STICKY;
         } catch (Exception e) {
