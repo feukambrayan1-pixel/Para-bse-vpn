@@ -103,6 +103,6 @@ public final class SshHostKeyStore {
             public String getKnownHostsRepositoryID() {
                 return "PARA-TECH-VPN";
             }
-};
+        };
     }
 }
