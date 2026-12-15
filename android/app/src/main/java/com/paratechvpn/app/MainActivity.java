@@ -8,6 +8,42 @@ import android.view.ViewGroup;
 import android.widget.*;
 
 public class MainActivity extends Activity {
+    // PARA_TECH_VPN_PERMISSION_V1
+    private static final int VPN_PERMISSION_REQUEST = 1001;
+
+    private void requestVpnPermission() {
+        android.content.Intent intent =
+            android.net.VpnService.prepare(this);
+
+        if (intent != null) {
+            startActivityForResult(intent, VPN_PERMISSION_REQUEST);
+        } else {
+            android.widget.Toast.makeText(
+                this,
+                "Autorisation VPN déjà accordée",
+                android.widget.Toast.LENGTH_SHORT
+            ).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(
+        int requestCode, int resultCode,
+        android.content.Intent data
+    ) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == VPN_PERMISSION_REQUEST) {
+            String message = resultCode == RESULT_OK
+                ? "Autorisation VPN accordée"
+                : "Autorisation VPN refusée";
+
+            android.widget.Toast.makeText(
+                this, message, android.widget.Toast.LENGTH_LONG
+            ).show();
+        }
+    }
+
 
     int bg = Color.rgb(8, 20, 38);
     int cyan = Color.rgb(49, 201, 237);
