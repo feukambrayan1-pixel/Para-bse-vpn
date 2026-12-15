@@ -206,7 +206,16 @@ public class NpvFilesActivity extends Activity {
                     updated.put(obj);
                 }
 
-                configs = updated;
+        
+        // PARA_TECH_NPV_CLEAR_SELECTION_V1
+        String selectedName = getSharedPreferences("para_npv_files", MODE_PRIVATE)
+            .getString("selected_config_name", "");
+        if (selected.optString("name", "").equals(selectedName)) {
+            getSharedPreferences("para_npv_files", MODE_PRIVATE)
+                .edit().remove("selected_config_name").apply();
+        }
+
+        configs = updated;
                 editingConfig = null;
                 message("Configuration modifiée.");
             } else {
@@ -349,6 +358,19 @@ public class NpvFilesActivity extends Activity {
                     .show();
             });
             row.addView(view);
+
+            // PARA_TECH_NPV_SELECT_V1
+            Button selectConfig = new Button(this);
+            selectConfig.setText("SÉLECTIONNER");
+            selectConfig.setOnClickListener(v -> {
+                String configName = selected.optString("name", "");
+                getSharedPreferences("para_npv_files", MODE_PRIVATE)
+                    .edit().putString("selected_config_name", configName).apply();
+                message("Configuration NPV sélectionnée : " + configName);
+                refreshList();
+            });
+            row.addView(selectConfig);
+
 
 
             Button edit = new Button(this);

@@ -384,6 +384,17 @@ public class MainActivity extends Activity {
         selectedProfile = label("Profil : aucun profil sélectionné", 14, muted);
         content.addView(selectedProfile);
 
+        // PARA_TECH_HOME_NPV_SELECTION_V1
+        String selectedNpv = getSharedPreferences("para_npv_files", MODE_PRIVATE)
+            .getString("selected_config_name", "");
+        TextView npvSelectedLabel = label(
+            "Configuration NPV : " +
+            (selectedNpv.isEmpty() ? "aucune sélectionnée" : selectedNpv + ".npv"),
+            14, muted
+        );
+        content.addView(npvSelectedLabel);
+
+
         // PARA_TECH_HOME_PROFILE_V3
         String savedName = LocalProfileStore.getSelectedProfileName(this);
         if (!savedName.isEmpty()) {
