@@ -260,13 +260,60 @@ public class MainActivity extends Activity {
         } else if (page.equals("JOURNAL")) {
             buildHistoryPage();
         } else {
-            content.addView(label("Paramètres", 21, white));
-            card("Apparence", "PARA TECH VPN");
-            card("Version", "1.0.0");
-            card("Informations", "Application en mode interface.");
+            buildSettingsPage();
         }
     }
 
+
+
+    // PARA_TECH_SETTINGS_V1
+    private void buildSettingsPage() {
+        content.addView(label("PARAMÈTRES", 22, white));
+
+        android.content.SharedPreferences prefs =
+            getSharedPreferences("para_tech_settings", MODE_PRIVATE);
+
+        Switch notifications = new Switch(this);
+        notifications.setText("Notifications");
+        notifications.setTextColor(white);
+        notifications.setChecked(prefs.getBoolean("notifications", true));
+        notifications.setOnCheckedChangeListener((button, checked) -> {
+            prefs.edit().putBoolean("notifications", checked).apply();
+            Toast.makeText(this,
+                checked ? "Notifications activées" : "Notifications désactivées",
+                Toast.LENGTH_SHORT).show();
+        });
+        content.addView(notifications);
+
+        Switch dark = new Switch(this);
+        dark.setText("Thème sombre");
+        dark.setTextColor(white);
+        dark.setChecked(prefs.getBoolean("dark_theme", true));
+        dark.setOnCheckedChangeListener((button, checked) -> {
+            prefs.edit().putBoolean("dark_theme", checked).apply();
+            Toast.makeText(this,
+                "Préférence de thème enregistrée",
+                Toast.LENGTH_SHORT).show();
+        });
+        content.addView(dark);
+
+        card("PARA TECH VPN", "Version 1.0.0");
+        card("Informations",
+            "Application Android de gestion locale des profils et configurations.");
+
+        Button reset = action("RÉINITIALISER LES PARAMÈTRES");
+        reset.setOnClickListener(v ->
+            new android.app.AlertDialog.Builder(this)
+                .setTitle("Réinitialisation")
+                .setMessage("Remettre les préférences par défaut ?")
+                .setNegativeButton("ANNULER", null)
+                .setPositiveButton("CONFIRMER", (dialog, which) -> {
+                    prefs.edit().clear().apply();
+                    openPage("PLUS");
+                })
+                .show()
+        );
+    }
 
     private void buildConnectionPage() {
         content.addView(label("Bienvenue sur PARA TECH VPN", 21, white));
