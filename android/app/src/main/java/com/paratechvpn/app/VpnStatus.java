@@ -25,4 +25,15 @@ public final class VpnStatus {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getBoolean(KEY_CONNECTED, false);
     }
+
+    public static void setError(Context context, String error) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString("last_error", error == null ? "" : error).apply();
+    }
+
+    public static String getError(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getString("last_error", "");
+    }
+
 }

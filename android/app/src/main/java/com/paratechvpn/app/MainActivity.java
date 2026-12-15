@@ -452,13 +452,90 @@ public class MainActivity extends Activity {
         refreshConnectionUI();
     }
 
+
+    // PARA_TECH_REAL_VPN_ACTIVITY_V1
+    private static final int REQUEST_VPN_PERMISSION = 1603;
+    private boolean isConnecting = false;
+    private long vpnConnectStartedAt = 0;
+
+    private final Runnable vpnStatusCheck = new Runnable() {
+        @Override
+        public void run() {
+            checkVpnStatus();
+        }
+    };
+
+    private void startVpnService() {
+        VpnStatus.setConnected(this, false);
+        VpnStatus.setError(this, "");
+        isConnecting = true;
+        vpnConnectStartedAt = System.currentTimeMillis();
+        refreshConnectionUI();
+
+        android.content.Intent intent =
+            new android.content.Intent(this, ParaTechVpnService.class);
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                startForegroundService(intent);
+            } else {
+                startService(intent);
+            }
+            connectionHandler.removeCallbacks(vpnStatusCheck);
+            connectionHandler.postDelayed(vpnStatusCheck, 500);
+        } catch (Exception e) {
+            isConnecting = false;
+            Toast.makeText(this, "Démarrage impossible : " + e.getMessage(),
+                Toast.LENGTH_LONG).show();
+            refreshConnectionUI();
+        }
+    }
+
+    private void checkVpnStatus() {
+        if (VpnStatus.isConnected(this)) {
+            isConnecting = false;
+            isConnected = true;
+            connectionStart = System.currentTimeMillis();
+            saveHistory("TUNNEL TECHNIQUE ACTIF", activeProfileName, 0);
+            connectionHandler.removeCallbacks(timerRunnable);
+            connectionHandler.post(timerRunnable);
+            refreshConnectionUI();
+            return;
+        }
+
+        String error = VpnStatus.getError(this);
+        if (!error.isEmpty()) {
+            isConnecting = false;
+            Toast.makeText(this, "Échec VPN : " + error,
+                Toast.LENGTH_LONG).show();
+            refreshConnectionUI();
+            return;
+        }
+
+        if (System.currentTimeMillis() - vpnConnectStartedAt > 60000) {
+            isConnecting = false;
+            ParaTechVpnService.stopFromActivity(this);
+            Toast.makeText(this, "Délai dépassé : tunnel non démarré.",
+                Toast.LENGTH_LONG).show();
+            refreshConnectionUI();
+            return;
+        }
+
+        connectionHandler.postDelayed(vpnStatusCheck, 500);
+    }
+
     private void toggleConnection() {
+        if (isConnecting) {
+            connectionHandler.removeCallbacks(vpnStatusCheck);
+            ParaTechVpnService.stopFromActivity(this);
+            isConnecting = false;
+            refreshConnectionUI();
+            return;
+        }
+
         if (!isConnected) {
             org.json.JSONArray profiles = LocalProfileStore.getProfiles(this);
-
             if (profiles == null || profiles.length() == 0) {
-                Toast.makeText(this,
-                    "Crée d'abord un profil dans PROFILS.",
+                Toast.makeText(this, "Crée d'abord un profil dans PROFILS.",
                     Toast.LENGTH_LONG).show();
                 return;
             }
@@ -475,38 +552,66 @@ public class MainActivity extends Activity {
                 }
             }
 
-            if (profile != null) {
-                activeProfileName = profile.optString("name", "Sans nom");
-                selectedProfile.setText("Profil : " + activeProfileName);
+            if (profile == null) {
+                Toast.makeText(this, "Profil invalide.",
+                    Toast.LENGTH_LONG).show();
+                return;
             }
 
-            isConnected = true;
-            connectionStart = System.currentTimeMillis();
-            saveHistory("CONNEXION", activeProfileName, 0);
-            connectionHandler.removeCallbacks(timerRunnable);
-            connectionHandler.post(timerRunnable);
+            try {
+                activeProfileName = profile.optString("name", "Sans nom");
+                String profileHost = profile.optString("host", "").trim();
+                String profileUsername = profile.optString("username", "").trim();
+                int profilePort = Integer.parseInt(
+                    profile.optString("port", "22").trim()
+                );
 
+                SshConfigStore.save(
+                    this, profileHost, profilePort, profileUsername, null
+                );
+
+                if (selectedProfile != null) {
+                    selectedProfile.setText("Profil : " + activeProfileName);
+                }
+
+                android.content.Intent permission =
+                    android.net.VpnService.prepare(this);
+
+                if (permission != null) {
+                    startActivityForResult(permission, REQUEST_VPN_PERMISSION);
+                } else {
+                    startVpnService();
+                }
+            } catch (Exception e) {
+                Toast.makeText(this, "Configuration SSH : " + e.getMessage(),
+                    Toast.LENGTH_LONG).show();
+            }
         } else {
-            long duration = (System.currentTimeMillis() - connectionStart) / 1000;
+            long duration =
+                (System.currentTimeMillis() - connectionStart) / 1000;
+            ParaTechVpnService.stopFromActivity(this);
+            VpnStatus.setConnected(this, false);
             saveHistory("DÉCONNEXION", activeProfileName, duration);
             isConnected = false;
             connectionHandler.removeCallbacks(timerRunnable);
             connectionTimer.setText("00:00:00");
+            refreshConnectionUI();
         }
-
-        refreshConnectionUI();
     }
 
     private void refreshConnectionUI() {
         if (connectionStatus == null || connectionButton == null) return;
 
-        if (isConnected) {
-            connectionStatus.setText("● CONNECTÉ");
+        if (isConnecting) {
+            connectionStatus.setText("● CONNEXION EN COURS...");
+            connectionStatus.setTextColor(Color.rgb(255, 190, 60));
+            connectionButton.setText("ANNULER");
+            connectionButton.setBackground(rounded(Color.rgb(190, 120, 35), 16));
+        } else if (isConnected) {
+            connectionStatus.setText("● TUNNEL TECHNIQUE ACTIF");
             connectionStatus.setTextColor(Color.rgb(50, 220, 130));
             connectionButton.setText("DÉCONNECTER");
-            connectionButton.setBackground(rounded(
-                Color.rgb(190, 55, 65), 16
-            ));
+            connectionButton.setBackground(rounded(Color.rgb(190, 55, 65), 16));
         } else {
             connectionStatus.setText("● DÉCONNECTÉ");
             connectionStatus.setTextColor(muted);
@@ -518,6 +623,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         connectionHandler.removeCallbacks(timerRunnable);
+        connectionHandler.removeCallbacks(vpnStatusCheck);
         super.onDestroy();
     }
 
@@ -681,6 +787,18 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode,
                                     android.content.Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == REQUEST_VPN_PERMISSION) {
+            if (resultCode == RESULT_OK) {
+                startVpnService();
+            } else {
+                Toast.makeText(this, "Autorisation VPN refusée.",
+                    Toast.LENGTH_LONG).show();
+                refreshConnectionUI();
+            }
+            return;
+        }
+
 
         if (resultCode != RESULT_OK || data == null || data.getData() == null) {
             pendingProfileExport = null;

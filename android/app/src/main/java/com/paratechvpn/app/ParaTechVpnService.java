@@ -80,6 +80,7 @@ public class ParaTechVpnService extends VpnService {
         stopping = false;
         startupRunning = true;
         VpnStatus.setConnected(this, false);
+        VpnStatus.setError(this, "");
         showVpnNotification("Démarrage du tunnel SSH...");
 
         new Thread(() -> {
@@ -134,6 +135,7 @@ public class ParaTechVpnService extends VpnService {
                 stopVpn();
                 VpnStatus.setConnected(this, false);
                 String message = e.getMessage();
+                VpnStatus.setError(this, message == null ? "Échec du démarrage VPN" : message);
                 showVpnNotification(
                     message == null ? "Échec du démarrage VPN" : message
                 );
