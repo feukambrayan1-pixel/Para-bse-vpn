@@ -48,9 +48,11 @@ public class LocalProfileStore {
 
             updated.put(profile);
 
-            return prefs(context).edit()
+            boolean saved = prefs(context).edit()
                 .putString(PROFILES, updated.toString())
                 .commit();
+            if (saved) setSelectedProfile(context, name);
+            return saved;
 
         } catch (Exception e) {
             return false;
@@ -69,13 +71,42 @@ public class LocalProfileStore {
                 }
             }
 
-            return prefs(context).edit()
+            boolean saved = prefs(context).edit()
                 .putString(PROFILES, updated.toString())
                 .commit();
+            if (saved) setSelectedProfile(context, name);
+            return saved;
 
         } catch (Exception e) {
             return false;
         }
+    }
+
+
+    // PARA_TECH_PROFILE_SELECTION_V1
+    private static final String SELECTED_PROFILE = "selected_profile";
+
+    public static boolean setSelectedProfile(Context context, String name) {
+        return prefs(context).edit()
+            .putString(SELECTED_PROFILE, name)
+            .commit();
+    }
+
+    public static String getSelectedProfileName(Context context) {
+        return prefs(context).getString(SELECTED_PROFILE, "");
+    }
+
+    public static JSONObject getSelectedProfile(Context context) {
+        String selected = getSelectedProfileName(context);
+        JSONArray profiles = getProfiles(context);
+
+        for (int i = 0; i < profiles.length(); i++) {
+            JSONObject item = profiles.optJSONObject(i);
+            if (item != null && selected.equals(item.optString("name"))) {
+                return item;
+            }
+        }
+        return null;
     }
 
     public static boolean savePayload(Context context, String value) {

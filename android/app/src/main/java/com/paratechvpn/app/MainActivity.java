@@ -401,7 +401,16 @@ public class MainActivity extends Activity {
             }
 
             org.json.JSONObject profile =
-                profiles.optJSONObject(profiles.length() - 1);
+                LocalProfileStore.getSelectedProfile(this);
+
+            if (profile == null) {
+                profile = profiles.optJSONObject(profiles.length() - 1);
+                if (profile != null) {
+                    LocalProfileStore.setSelectedProfile(
+                        this, profile.optString("name", "")
+                    );
+                }
+            }
 
             if (profile != null) {
                 activeProfileName = profile.optString("name", "Sans nom");
@@ -449,7 +458,7 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
-    private void buildProfileForm() {
+    // PARA_TECH_PROFILE_SELECTION_V1\n    private void buildProfileForm() {
         content.addView(label("NOUVEAU PROFIL", 20, white));
 
         profileName = field("Nom du profil", InputType.TYPE_CLASS_TEXT);
@@ -491,6 +500,25 @@ public class MainActivity extends Activity {
                     new LinearLayout.LayoutParams(0, -2, 1)
                 );
                 row.addView(info);
+
+                Button select = new Button(this);
+                select.setText(
+                    name.equals(LocalProfileStore.getSelectedProfileName(this))
+                    ? "ACTIF" : "SÉLECTIONNER"
+                );
+                select.setTextSize(9);
+                select.setOnClickListener(v -> {
+                    boolean ok = LocalProfileStore.setSelectedProfile(this, name);
+                    if (ok) {
+                        if (selectedProfile != null) {
+                            selectedProfile.setText("Profil : " + name);
+                        }
+                        Toast.makeText(this, "Profil sélectionné : " + name,
+                            Toast.LENGTH_SHORT).show();
+                        refreshProfiles.run();
+                    }
+                });
+                row.addView(select);
 
                 Button delete = new Button(this);
                 delete.setText("SUPPRIMER");
