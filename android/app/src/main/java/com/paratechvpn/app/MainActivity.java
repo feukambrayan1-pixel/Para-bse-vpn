@@ -179,10 +179,31 @@ public class MainActivity extends Activity {
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
-        applyThemeColors();
-        getWindow().setStatusBarColor(Color.rgb(7, 16, 34));
-        getWindow().setNavigationBarColor(Color.rgb(7, 16, 34));
-        openPage("ACCUEIL");
+        try {
+            applyThemeColors();
+            getWindow().setStatusBarColor(Color.rgb(7, 16, 34));
+            getWindow().setNavigationBarColor(Color.rgb(7, 16, 34));
+            openPage("ACCUEIL");
+        } catch (Throwable error) {
+            android.util.Log.e("PARA_TECH_STARTUP",
+                "Erreur pendant le démarrage", error);
+
+            String message = error.getClass().getSimpleName()
+                + ": " + String.valueOf(error.getMessage());
+
+            android.widget.TextView diagnostic =
+                new android.widget.TextView(this);
+            diagnostic.setText("PARA TECH VPN\n\nERREUR AU DÉMARRAGE\n\n"
+                + message);
+            diagnostic.setTextSize(16);
+            diagnostic.setTextColor(Color.WHITE);
+            diagnostic.setPadding(24, 40, 24, 40);
+            diagnostic.setBackgroundColor(Color.rgb(7, 16, 34));
+            setContentView(diagnostic);
+
+            android.widget.Toast.makeText(this, message,
+                android.widget.Toast.LENGTH_LONG).show();
+        }
     }
 
     private GradientDrawable rounded(int color, int radius) {
