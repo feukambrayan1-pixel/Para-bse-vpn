@@ -161,15 +161,68 @@ public class MainActivity extends Activity {
         savedProfile = label("", 13, blue);
         content.addView(savedProfile);
 
+        LinearLayout profileList = new LinearLayout(this);
+        profileList.setOrientation(LinearLayout.VERTICAL);
+        content.addView(profileList);
+
+        Runnable refreshProfiles = () -> {
+            profileList.removeAllViews();
+            org.json.JSONArray profiles =
+                LocalProfileStore.getProfiles(this);
+
+            for (int i = 0; i < profiles.length(); i++) {
+                org.json.JSONObject item = profiles.optJSONObject(i);
+                if (item == null) continue;
+
+                String name = item.optString("name");
+                String details = item.optString("host") + " : "
+                    + item.optString("port");
+
+                LinearLayout row = new LinearLayout(this);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(8, 8, 8, 8);
+
+                TextView info = label(name + "\n" + details, 13, white);
+                info.setLayoutParams(
+                    new LinearLayout.LayoutParams(0, -2, 1)
+                );
+                row.addView(info);
+
+                Button delete = new Button(this);
+                delete.setText("SUPPRIMER");
+                delete.setTextSize(9);
+                delete.setOnClickListener(v -> {
+                    LocalProfileStore.deleteProfile(this, name);
+                    refreshProfiles.run();
+                });
+                row.addView(delete);
+
+                profileList.addView(row);
+            }
+        };
+
         action("ENREGISTRER LE PROFIL").setOnClickListener(v -> {
             String name = profileName.getText().toString().trim();
             if (name.isEmpty()) {
                 profileName.setError("Entrez un nom de profil");
                 return;
             }
-            savedProfile.setText("Profil préparé : " + name
-                + "\nLes paramètres ne sont pas connectés à un serveur.");
+
+            boolean ok = LocalProfileStore.saveProfile(
+                this,
+                name,
+                host.getText().toString().trim(),
+                port.getText().toString().trim(),
+                username.getText().toString().trim()
+            );
+
+            savedProfile.setText(ok
+                ? "Profil enregistré sur ce téléphone."
+                : "Erreur pendant l'enregistrement.");
+            refreshProfiles.run();
         });
+
+        refreshProfiles.run();
     }
 
     private void buildPayloadForm() {
@@ -181,6 +234,8 @@ public class MainActivity extends Activity {
         payloadText.setMinLines(5);
         payloadText.setGravity(Gravity.TOP | Gravity.START);
 
+        payloadText.setText(LocalProfileStore.loadPayload(this));
+
         savedPayload = label("", 13, blue);
         content.addView(savedPayload);
 
@@ -190,7 +245,11 @@ public class MainActivity extends Activity {
                 payloadText.setError("Saisissez un Payload");
                 return;
             }
-            savedPayload.setText("Payload saisi dans l'interface.");
+
+            boolean ok = LocalProfileStore.savePayload(this, value);
+            savedPayload.setText(ok
+                ? "Payload enregistré sur ce téléphone."
+                : "Erreur pendant l'enregistrement.");
         });
     }
 
