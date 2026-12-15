@@ -8,6 +8,8 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.widget.*;
 import android.text.InputType;
+import android.os.Handler;
+import android.os.Looper;
 
 public class MainActivity extends Activity {
 
@@ -23,6 +25,29 @@ public class MainActivity extends Activity {
     private EditText profileName, host, port, username, password;
     private EditText payloadText;
     private TextView savedProfile, savedPayload;
+    // PARA_TECH_CONNECTION_UI_V1
+    private boolean isConnected = false;
+    private long connectionStart = 0;
+    private TextView connectionStatus, connectionTimer, selectedProfile;
+    private Button connectionButton;
+    private final Handler connectionHandler = new Handler(Looper.getMainLooper());
+    private final Runnable timerRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (isConnected && connectionTimer != null) {
+                long seconds = (System.currentTimeMillis() - connectionStart) / 1000;
+                long hours = seconds / 3600;
+                long minutes = (seconds % 3600) / 60;
+                long remaining = seconds % 60;
+                connectionTimer.setText(String.format(
+                    java.util.Locale.getDefault(),
+                    "%02d:%02d:%02d", hours, minutes, remaining
+                ));
+                connectionHandler.postDelayed(this, 1000);
+            }
+        }
+    };
+
 
     @Override
     public void onCreate(Bundle state) {
@@ -126,10 +151,7 @@ public class MainActivity extends Activity {
 
     private void buildPage(String page) {
         if (page.equals("ACCUEIL")) {
-            content.addView(label("Bienvenue sur PARA TECH VPN", 21, white));
-            card("Statut", "● DÉCONNECTÉ");
-            card("Mode", "Interface de configuration");
-            card("Version", "1.0.0");
+            buildConnectionPage();
         } else if (page.equals("PROFILS")) {
             buildProfileForm();
         } else if (page.equals("PAYLOAD")) {
@@ -143,6 +165,104 @@ public class MainActivity extends Activity {
             card("Version", "1.0.0");
             card("Informations", "Application en mode interface.");
         }
+    }
+
+
+    private void buildConnectionPage() {
+        content.addView(label("Bienvenue sur PARA TECH VPN", 21, white));
+
+        LinearLayout statusCard = new LinearLayout(this);
+        statusCard.setOrientation(LinearLayout.VERTICAL);
+        statusCard.setGravity(Gravity.CENTER);
+        statusCard.setPadding(18, 22, 18, 22);
+        statusCard.setBackground(rounded(panel, 22));
+
+        connectionStatus = label("", 22, blue);
+        connectionStatus.setTypeface(null, Typeface.BOLD);
+        connectionStatus.setGravity(Gravity.CENTER);
+        statusCard.addView(connectionStatus);
+
+        connectionTimer = label("00:00:00", 30, white);
+        connectionTimer.setGravity(Gravity.CENTER);
+        statusCard.addView(connectionTimer);
+
+        TextView timerLabel = label("DURÉE DE SESSION", 11, muted);
+        timerLabel.setGravity(Gravity.CENTER);
+        statusCard.addView(timerLabel);
+
+        content.addView(statusCard);
+
+        connectionButton = action("");
+        connectionButton.setOnClickListener(v -> toggleConnection());
+
+        selectedProfile = label("Profil : aucun profil sélectionné", 14, muted);
+        content.addView(selectedProfile);
+
+        Button profilesButton = action("MES PROFILS");
+        profilesButton.setOnClickListener(v -> openPage("PROFILS"));
+
+        card("Mode", "Interface de configuration PARA TECH VPN");
+        card("Version", "1.0.0");
+
+        refreshConnectionUI();
+    }
+
+    private void toggleConnection() {
+        if (!isConnected) {
+            org.json.JSONArray profiles = LocalProfileStore.getProfiles(this);
+
+            if (profiles == null || profiles.length() == 0) {
+                Toast.makeText(this,
+                    "Crée d'abord un profil dans PROFILS.",
+                    Toast.LENGTH_LONG).show();
+                return;
+            }
+
+            org.json.JSONObject profile =
+                profiles.optJSONObject(profiles.length() - 1);
+
+            if (profile != null) {
+                selectedProfile.setText(
+                    "Profil : " + profile.optString("name", "Sans nom")
+                );
+            }
+
+            isConnected = true;
+            connectionStart = System.currentTimeMillis();
+            connectionHandler.removeCallbacks(timerRunnable);
+            connectionHandler.post(timerRunnable);
+
+        } else {
+            isConnected = false;
+            connectionHandler.removeCallbacks(timerRunnable);
+            connectionTimer.setText("00:00:00");
+        }
+
+        refreshConnectionUI();
+    }
+
+    private void refreshConnectionUI() {
+        if (connectionStatus == null || connectionButton == null) return;
+
+        if (isConnected) {
+            connectionStatus.setText("● CONNECTÉ");
+            connectionStatus.setTextColor(Color.rgb(50, 220, 130));
+            connectionButton.setText("DÉCONNECTER");
+            connectionButton.setBackground(rounded(
+                Color.rgb(190, 55, 65), 16
+            ));
+        } else {
+            connectionStatus.setText("● DÉCONNECTÉ");
+            connectionStatus.setTextColor(muted);
+            connectionButton.setText("CONNECTER");
+            connectionButton.setBackground(rounded(blue, 16));
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        connectionHandler.removeCallbacks(timerRunnable);
+        super.onDestroy();
     }
 
     private void buildProfileForm() {
