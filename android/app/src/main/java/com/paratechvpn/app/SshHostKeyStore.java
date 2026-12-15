@@ -98,6 +98,11 @@ public final class SshHostKeyStore {
             public HostKey[] getHostKey(String host, String type) {
                 return new HostKey[0];
             }
-        };
+        
+            @Override
+            public String getKnownHostsRepositoryID() {
+                return "PARA-TECH-VPN";
+            }
+};
     }
 }
