@@ -14,7 +14,7 @@ public class ParaTechVpnService extends VpnService {
     private static final String CHANNEL_ID = "paratech_vpn_channel";
     private static final int NOTIFICATION_ID = 1001;
 
-    private void showVpnNotification() {
+    private void showVpnNotification(String status) {
         android.app.NotificationManager manager =
             getSystemService(android.app.NotificationManager.class);
 
@@ -28,13 +28,20 @@ public class ParaTechVpnService extends VpnService {
             manager.createNotificationChannel(channel);
         }
 
-        android.app.Notification notification =
-            new android.app.Notification.Builder(this, CHANNEL_ID)
-                .setContentTitle("PARA TECH VPN")
-                .setContentText("Service VPN en cours")
-                .setSmallIcon(android.R.drawable.stat_sys_warning)
-                .setOngoing(true)
-                .build();
+        android.app.Notification.Builder builder;
+
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            builder = new android.app.Notification.Builder(this, CHANNEL_ID);
+        } else {
+            builder = new android.app.Notification.Builder(this);
+        }
+
+        android.app.Notification notification = builder
+            .setContentTitle("PARA TECH VPN")
+            .setContentText(status)
+            .setSmallIcon(android.R.drawable.stat_sys_warning)
+            .setOngoing(true)
+            .build();
 
         startForeground(NOTIFICATION_ID, notification);
     }
@@ -43,7 +50,7 @@ public class ParaTechVpnService extends VpnService {
     public int onStartCommand(Intent intent, int flags, int startId) {
         // PARA_TECH_STATUS_INTEGRATION_V1
         VpnStatus.setConnected(this, false);
-        showVpnNotification();
+        showVpnNotification("Initialisation du service VPN...");
         try {
             if (vpnInterface == null) {
                 Builder builder = new Builder();
@@ -60,7 +67,7 @@ public class ParaTechVpnService extends VpnService {
                 }
 
                 // PARA_TECH_INTERFACE_STATUS_V2
-                VpnStatus.setConnected(this, true);
+                VpnStatus.setConnected(this, true);\n                showVpnNotification("Interface VPN créée - tunnel SSH non configuré");
             }
             return START_STICKY;
         } catch (Exception e) {
