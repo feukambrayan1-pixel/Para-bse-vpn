@@ -13,6 +13,7 @@ public class SshSettingsActivity extends Activity {
     private EditText port;
     private EditText username;
     private EditText password;
+    private EditText fingerprint;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -51,11 +52,49 @@ public class SshSettingsActivity extends Activity {
         password.setHint("Laisser vide pour conserver le mot de passe");
         layout.addView(password);
 
-        Button save = new Button(this);
-        save.setText("ENREGISTRER");
-        layout.addView(save);
+        TextView fingerprintTitle = new TextView(this);
+        fingerprintTitle.setText("EMPREINTE DU SERVEUR");
+        fingerprintTitle.setTextColor(Color.rgb(49, 201, 237));
+        fingerprintTitle.setTextSize(16);
+        layout.addView(fingerprintTitle);
 
+        fingerprint = field("SHA256:...");
+        fingerprint.setInputType(InputType.TYPE_CLASS_TEXT);
+        fingerprint.setHint(
+            "Empreinte SHA-256 fournie par ton hébergeur"
+        );
+
+        String saved = SshHostKeyStore.getFingerprint(
+            this,
+            SshConfigStore.getHost(this),
+            SshConfigStore.getPort(this)
+        );
+
+        if (saved != null) {
+            fingerprint.setText(saved);
+        }
+
+        layout.addView(fingerprint);
+
+        TextView warning = new TextView(this);
+        warning.setText(
+            "Attention : n'enregistre que l'empreinte confirmée " +
+            "par ton fournisseur SSH. Une empreinte inconnue " +
+            "ne doit pas être approuvée."
+        );
+        warning.setTextColor(Color.YELLOW);
+        warning.setTextSize(13);
+        layout.addView(warning);
+
+        Button save = new Button(this);
+        save.setText("ENREGISTRER LES PARAMÈTRES");
+        layout.addView(save);
         save.setOnClickListener(v -> saveSettings());
+
+        Button saveFingerprint = new Button(this);
+        saveFingerprint.setText("APPROUVER L'EMPREINTE SHA-256");
+        layout.addView(saveFingerprint);
+        saveFingerprint.setOnClickListener(v -> saveFingerprint());
 
         setContentView(layout);
     }
@@ -72,41 +111,82 @@ public class SshSettingsActivity extends Activity {
     private void saveSettings() {
         try {
             String server = host.getText().toString().trim();
-            String portText = port.getText().toString().trim();
-            String user = username.getText().toString().trim();
-            String pass = password.getText().toString();
-
-            int portNumber = Integer.parseInt(portText);
+            int portNumber = Integer.parseInt(
+                port.getText().toString().trim()
+            );
 
             SshConfigStore.save(
                 this,
                 server,
                 portNumber,
-                user,
-                pass
+                username.getText().toString().trim(),
+                password.getText().toString()
             );
 
             password.setText("");
 
             Toast.makeText(
                 this,
-                "Paramètres SSH enregistrés et mot de passe protégé.",
+                "Paramètres SSH enregistrés.",
                 Toast.LENGTH_LONG
             ).show();
 
         } catch (NumberFormatException e) {
-            Toast.makeText(
-                this,
-                "Le port SSH doit être un nombre.",
-                Toast.LENGTH_LONG
-            ).show();
-
+            showError("Le port SSH doit être un nombre.");
         } catch (Exception e) {
-            Toast.makeText(
-                this,
-                "Erreur : " + e.getMessage(),
-                Toast.LENGTH_LONG
-            ).show();
+            showError("Erreur : " + e.getMessage());
         }
+    }
+
+    private void saveFingerprint() {
+        try {
+            String server = host.getText().toString().trim();
+            int portNumber = Integer.parseInt(
+                port.getText().toString().trim()
+            );
+            String value = fingerprint.getText().toString().trim();
+
+            if (value.isEmpty()) {
+                showError("Saisis une empreinte SHA-256.");
+                return;
+            }
+
+            new android.app.AlertDialog.Builder(this)
+                .setTitle("Confirmer l'empreinte")
+                .setMessage(
+                    "As-tu vérifié cette empreinte auprès de " +
+                    "ton fournisseur SSH par un canal fiable ?\n\n" +
+                    value
+                )
+                .setNegativeButton("ANNULER", null)
+                .setPositiveButton("OUI, J'AI VÉRIFIÉ", (dialog, which) -> {
+                    try {
+                        SshHostKeyStore.trustFingerprint(
+                            this, server, portNumber, value
+                        );
+
+                        Toast.makeText(
+                            this,
+                            "Empreinte enregistrée.",
+                            Toast.LENGTH_LONG
+                        ).show();
+
+                    } catch (Exception e) {
+                        showError("Erreur : " + e.getMessage());
+                    }
+                })
+                .show();
+
+        } catch (NumberFormatException e) {
+            showError("Vérifie le port SSH.");
+        }
+    }
+
+    private void showError(String message) {
+        Toast.makeText(
+            this,
+            message,
+            Toast.LENGTH_LONG
+        ).show();
     }
 }
