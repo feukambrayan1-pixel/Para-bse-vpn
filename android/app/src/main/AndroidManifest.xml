@@ -44,5 +44,6 @@
             android:name=".NpvFilesActivity"
             android:exported="false" />
 
+        <activity android:name=".SshTestActivity" android:exported="false" />
     </application>
 </manifest>
