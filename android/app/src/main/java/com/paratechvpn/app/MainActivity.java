@@ -394,6 +394,23 @@ public class MainActivity extends Activity {
         );
         content.addView(npvSelectedLabel);
 
+        // PARA_TECH_HOME_SUMMARY_V1
+        String profileSummary = LocalProfileStore.getSelectedProfileName(this);
+        String npvSummary = getSharedPreferences("para_npv_files", MODE_PRIVATE)
+            .getString("selected_config_name", "");
+
+        TextView homeSummary = label(
+            "RÉSUMÉ DE VOTRE APPLICATION\n\n" +
+            "Profil : " + (profileSummary.isEmpty() ? "Aucun profil sélectionné" : profileSummary) +
+            "\nConfiguration : " + (npvSummary.isEmpty() ? "Aucune configuration NPV" : npvSummary + ".npv") +
+            "\n\nVos configurations sont conservées sur cet appareil.",
+            14, white
+        );
+        homeSummary.setPadding(18, 18, 18, 18);
+        homeSummary.setBackground(rounded(panel, 16));
+        content.addView(homeSummary);
+
+
 
         // PARA_TECH_HOME_PROFILE_V3
         String savedName = LocalProfileStore.getSelectedProfileName(this);
