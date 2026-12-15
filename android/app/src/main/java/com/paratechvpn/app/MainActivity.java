@@ -16,11 +16,32 @@ public class MainActivity extends Activity {
     private LinearLayout root, content, navigation;
     private String currentPage = "ACCUEIL";
 
-    private final int bg = Color.rgb(7, 16, 34);
-    private final int panel = Color.rgb(17, 34, 61);
-    private final int blue = Color.rgb(0, 174, 255);
-    private final int white = Color.WHITE;
-    private final int muted = Color.rgb(170, 185, 205);
+    // PARA_TECH_THEME_V1
+    private int bg = Color.rgb(7, 16, 34);
+    private int panel = Color.rgb(17, 34, 61);
+    private int blue = Color.rgb(0, 174, 255);
+    private int white = Color.WHITE;
+    private int muted = Color.rgb(170, 185, 205);
+
+    private void applyThemeColors() {
+        boolean dark = getSharedPreferences(
+            "para_tech_settings", MODE_PRIVATE
+        ).getBoolean("dark_theme", true);
+
+        if (dark) {
+            bg = Color.rgb(7, 16, 34);
+            panel = Color.rgb(17, 34, 61);
+            blue = Color.rgb(0, 174, 255);
+            white = Color.WHITE;
+            muted = Color.rgb(170, 185, 205);
+        } else {
+            bg = Color.rgb(245, 248, 252);
+            panel = Color.rgb(225, 234, 245);
+            blue = Color.rgb(0, 105, 190);
+            white = Color.rgb(20, 35, 55);
+            muted = Color.rgb(85, 105, 125);
+        }
+    }
 
     private EditText profileName, host, port, username, password;
     private EditText payloadText;
@@ -153,6 +174,7 @@ public class MainActivity extends Activity {
     @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
+        applyThemeColors();
         getWindow().setStatusBarColor(Color.rgb(7, 16, 34));
         getWindow().setNavigationBarColor(Color.rgb(7, 16, 34));
         openPage("ACCUEIL");
@@ -291,9 +313,8 @@ public class MainActivity extends Activity {
         dark.setChecked(prefs.getBoolean("dark_theme", true));
         dark.setOnCheckedChangeListener((button, checked) -> {
             prefs.edit().putBoolean("dark_theme", checked).apply();
-            Toast.makeText(this,
-                "Préférence de thème enregistrée",
-                Toast.LENGTH_SHORT).show();
+            applyThemeColors();
+            openPage("PLUS");
         });
         content.addView(dark);
 
