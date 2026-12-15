@@ -339,6 +339,18 @@ public class MainActivity extends Activity {
                 })
                 .show()
         );
+
+        // PARA_TECH_SETTINGS_ABOUT_V1
+        TextView aboutTitle = label("À PROPOS", 18, white);
+        content.addView(aboutTitle);
+
+        TextView aboutInfo = label(
+            "PARA TECH VPN\\nVersion 1.0.0\\nGestion locale des profils et configurations.",
+            14, muted
+        );
+        aboutInfo.setPadding(14, 14, 14, 14);
+        aboutInfo.setBackground(rounded(panel));
+        content.addView(aboutInfo);
     }
 
     private void buildConnectionPage() {
