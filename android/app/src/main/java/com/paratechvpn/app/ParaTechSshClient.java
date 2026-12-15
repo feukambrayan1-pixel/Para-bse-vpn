@@ -107,6 +107,7 @@ public class ParaTechSshClient {
 
             Properties config = new Properties();
             config.put("StrictHostKeyChecking", "yes");
+            config.put("server_host_key", "ssh-ed25519");
             config.put(
                 "HostKeyAlias",
                 host.trim().toLowerCase() + ":" + port
