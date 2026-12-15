@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.graphics.Color;
 import android.view.Gravity;
 import android.widget.*;
+
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -12,6 +13,7 @@ public class SshTestActivity extends Activity {
 
     private TextView status;
     private Button testButton;
+
     private final ExecutorService executor =
         Executors.newSingleThreadExecutor();
 
@@ -53,20 +55,18 @@ public class SshTestActivity extends Activity {
         executor.execute(() -> {
             ParaTechSshClient client = new ParaTechSshClient();
             boolean connected = client.connectSaved(this);
+            String diagnostic = client.getLastError();
             client.disconnect();
 
             runOnUiThread(() -> {
                 testButton.setEnabled(true);
 
                 if (connected) {
-                    status.setText(
-                        "Connexion SSH établie et empreinte vérifiée."
-                    );
+                    status.setText(diagnostic);
+                    status.setTextColor(Color.GREEN);
                 } else {
-                    status.setText(
-                        "Connexion refusée ou impossible. Vérifie " +
-                        "le réseau, le mot de passe et l'empreinte."
-                    );
+                    status.setText("ÉCHEC : " + diagnostic);
+                    status.setTextColor(Color.YELLOW);
                 }
             });
         });
