@@ -10,6 +10,10 @@ public class ParaTechVpnService extends VpnService {
     private ParaTechSshClient sshClient;
     private ParaTechSocks5Server socks5Server;
     private static final int SOCKS_LOCAL_PORT = 10808;
+    // PARA_TECH_BACKGROUND_START_V1
+    private volatile boolean stopping = false;
+    private volatile boolean startupRunning = false;
+
 
 
     // PARA_TECH_VPN_SERVICE_CLASS_V1
@@ -52,13 +56,46 @@ public class ParaTechVpnService extends VpnService {
         startForeground(NOTIFICATION_ID, notification);
     }
 
+
+    // PARA_TECH_SSH_START_V1
+    private boolean startSshConnection() {
+        sshClient = new ParaTechSshClient();
+
+        if (!sshClient.connectSaved(this, this)) {
+            showVpnNotification(sshClient.getLastError());
+            sshClient.disconnect();
+            sshClient = null;
+            return false;
+        }
+
+        showVpnNotification("Connexion SSH sécurisée établie.");
+        return true;
+    }
+
+    // PARA_TECH_TUNNEL_STARTUP_V1
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        // PARA_TECH_STATUS_INTEGRATION_V1
+        if (startupRunning) return START_NOT_STICKY;
+
+        stopping = false;
+        startupRunning = true;
         VpnStatus.setConnected(this, false);
-        showVpnNotification("Initialisation du service VPN...");
-        try {
-            if (vpnInterface == null) {
+        showVpnNotification("Démarrage du tunnel SSH...");
+
+        new Thread(() -> {
+            try {
+                if (!startSshConnection()) {
+                    throw new IllegalStateException(
+                        sshClient == null ? "Connexion SSH impossible."
+                            : sshClient.getLastError()
+                    );
+                }
+
+                if (stopping) return;
+
+                socks5Server = new ParaTechSocks5Server();
+                socks5Server.start(SOCKS_LOCAL_PORT, sshClient);
+
                 Builder builder = new Builder();
                 builder.setSession("PARA TECH VPN");
                 builder.addAddress("10.10.0.2", 32);
@@ -66,25 +103,49 @@ public class ParaTechVpnService extends VpnService {
                 builder.setMtu(1500);
 
                 vpnInterface = builder.establish();
-
                 if (vpnInterface == null) {
-                    stopSelf();
-                    return START_NOT_STICKY;
+                    throw new IllegalStateException(
+                        "Android n'a pas créé l'interface VPN."
+                    );
                 }
 
-                // PARA_TECH_INTERFACE_STATUS_V2
+                if (stopping) return;
+
+                showVpnNotification("Démarrage du moteur Hev...");
+                if (!HevTunnelManager.start(
+                    this, vpnInterface, SOCKS_LOCAL_PORT
+                )) {
+                    throw new IllegalStateException(
+                        "Le moteur Hev n'a pas démarré."
+                    );
+                }
+
+                if (stopping) {
+                    stopVpn();
+                    return;
+                }
+
                 VpnStatus.setConnected(this, true);
-                showVpnNotification("Interface VPN créée - tunnel SSH non configuré");
+                showVpnNotification(
+                    "Tunnel technique démarré - routage Internet non activé"
+                );
+
+            } catch (Exception e) {
+                stopVpn();
+                VpnStatus.setConnected(this, false);
+                String message = e.getMessage();
+                showVpnNotification(
+                    message == null ? "Échec du démarrage VPN" : message
+                );
+                stopSelf(startId);
+            } finally {
+                startupRunning = false;
             }
-            return START_STICKY;
-        } catch (Exception e) {
-            stopVpn();
-            stopSelf();
-            return START_NOT_STICKY;
-        }
+        }, "para-vpn-start").start();
+
+        return START_NOT_STICKY;
     }
 
-    // PARA_TECH_STOP_ACTION_V1
     public static void stopFromActivity(android.content.Context context) {
         android.content.Intent intent =
             new android.content.Intent(context, ParaTechVpnService.class);
@@ -92,6 +153,18 @@ public class ParaTechVpnService extends VpnService {
     }
 
     private void stopVpn() {
+        HevTunnelManager.stop();
+
+        if (socks5Server != null) {
+            socks5Server.stop();
+            socks5Server = null;
+        }
+
+        if (sshClient != null) {
+            sshClient.disconnect();
+            sshClient = null;
+        }
+
         try {
             if (vpnInterface != null) {
                 vpnInterface.close();
@@ -114,6 +187,7 @@ public class ParaTechVpnService extends VpnService {
 
     @Override
     public void onDestroy() {
+        stopping = true;
         VpnStatus.setConnected(this, false);
         stopVpn();
         stopVpnNotification();
