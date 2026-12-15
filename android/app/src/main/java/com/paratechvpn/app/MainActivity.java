@@ -25,8 +25,109 @@ public class MainActivity extends Activity {
     private EditText profileName, host, port, username, password;
     private EditText payloadText;
     private TextView savedProfile, savedPayload;
+    // PARA_TECH_HISTORY_V1
+    private void saveHistory(String event, String profile, long duration) {
+        android.content.SharedPreferences prefs =
+            getSharedPreferences("para_tech_history", MODE_PRIVATE);
+
+        String raw = prefs.getString("history", "[]");
+
+        try {
+            org.json.JSONArray history = new org.json.JSONArray(raw);
+            org.json.JSONObject entry = new org.json.JSONObject();
+
+            entry.put("event", event);
+            entry.put("profile", profile);
+            entry.put("time", System.currentTimeMillis());
+            entry.put("duration", duration);
+
+            org.json.JSONArray updated = new org.json.JSONArray();
+            updated.put(entry);
+
+            for (int i = 0; i < history.length() && i < 99; i++) {
+                updated.put(history.getJSONObject(i));
+            }
+
+            prefs.edit().putString("history", updated.toString()).apply();
+
+        } catch (Exception e) {
+            android.widget.Toast.makeText(this,
+                "Erreur historique", android.widget.Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void clearHistory() {
+        getSharedPreferences("para_tech_history", MODE_PRIVATE)
+            .edit().remove("history").apply();
+        buildHistoryPage();
+    }
+
+    private void buildHistoryPage() {
+        content.addView(label("HISTORIQUE DES ACTIVITÉS", 20, white));
+
+        Button clear = action("EFFACER L'HISTORIQUE");
+        clear.setOnClickListener(v -> new android.app.AlertDialog.Builder(this)
+            .setTitle("Effacer l'historique ?")
+            .setMessage("Cette opération est irréversible.")
+            .setNegativeButton("ANNULER", null)
+            .setPositiveButton("EFFACER", (dialog, which) -> clearHistory())
+            .show());
+
+        String raw = getSharedPreferences(
+            "para_tech_history", MODE_PRIVATE
+        ).getString("history", "[]");
+
+        try {
+            org.json.JSONArray history = new org.json.JSONArray(raw);
+
+            if (history.length() == 0) {
+                content.addView(label("Aucune activité enregistrée.", 14, muted));
+            }
+
+            for (int i = 0; i < history.length(); i++) {
+                org.json.JSONObject item = history.getJSONObject(i);
+
+                String event = item.optString("event");
+                String profile = item.optString("profile", "Aucun profil");
+                long time = item.optLong("time");
+                long duration = item.optLong("duration");
+
+                String date = new java.text.SimpleDateFormat(
+                    "dd/MM/yyyy HH:mm:ss",
+                    java.util.Locale.getDefault()
+                ).format(new java.util.Date(time));
+
+                String details = "Profil : " + profile
+                    + "\\nDate : " + date;
+
+                if ("DÉCONNEXION".equals(event)) {
+                    details += "\\nDurée : " + formatDuration(duration);
+                }
+
+                card(event, details);
+            }
+
+        } catch (Exception e) {
+            content.addView(label("Impossible de lire l'historique.", 14, muted));
+        }
+    }
+
+    private String formatDuration(long seconds) {
+        long h = seconds / 3600;
+        long m = (seconds % 3600) / 60;
+        long sec = seconds % 60;
+
+        return String.format(
+            java.util.Locale.getDefault(),
+            "%02d:%02d:%02d", h, m, sec
+        );
+    }
+
+
     // PARA_TECH_CONNECTION_UI_V1
     private boolean isConnected = false;
+    private String activeProfileName = "Aucun profil";
+
     private long connectionStart = 0;
     private TextView connectionStatus, connectionTimer, selectedProfile;
     private Button connectionButton;
@@ -157,8 +258,7 @@ public class MainActivity extends Activity {
         } else if (page.equals("PAYLOAD")) {
             buildPayloadForm();
         } else if (page.equals("JOURNAL")) {
-            content.addView(label("Historique", 21, white));
-            card("Activité", "Aucune connexion enregistrée.");
+            buildHistoryPage();
         } else {
             content.addView(label("Paramètres", 21, white));
             card("Apparence", "PARA TECH VPN");
@@ -222,17 +322,19 @@ public class MainActivity extends Activity {
                 profiles.optJSONObject(profiles.length() - 1);
 
             if (profile != null) {
-                selectedProfile.setText(
-                    "Profil : " + profile.optString("name", "Sans nom")
-                );
+                activeProfileName = profile.optString("name", "Sans nom");
+                selectedProfile.setText("Profil : " + activeProfileName);
             }
 
             isConnected = true;
             connectionStart = System.currentTimeMillis();
+            saveHistory("CONNEXION", activeProfileName, 0);
             connectionHandler.removeCallbacks(timerRunnable);
             connectionHandler.post(timerRunnable);
 
         } else {
+            long duration = (System.currentTimeMillis() - connectionStart) / 1000;
+            saveHistory("DÉCONNEXION", activeProfileName, duration);
             isConnected = false;
             connectionHandler.removeCallbacks(timerRunnable);
             connectionTimer.setText("00:00:00");
