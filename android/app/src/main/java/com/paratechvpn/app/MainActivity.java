@@ -349,7 +349,7 @@ public class MainActivity extends Activity {
             14, muted
         );
         aboutInfo.setPadding(14, 14, 14, 14);
-        aboutInfo.setBackground(rounded(panel));
+        aboutInfo.setBackground(rounded(panel, 18));
         content.addView(aboutInfo);
     }
 

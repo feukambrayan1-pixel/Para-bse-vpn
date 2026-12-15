@@ -210,7 +210,8 @@ public class NpvFilesActivity extends Activity {
         // PARA_TECH_NPV_CLEAR_SELECTION_V1
         String selectedName = getSharedPreferences("para_npv_files", MODE_PRIVATE)
             .getString("selected_config_name", "");
-        if (selected.optString("name", "").equals(selectedName)) {
+        if (editingConfig.optString("name", "").equals(selectedName)
+                && !editingConfig.optString("name", "").equals(obj.optString("name", ""))) {
             getSharedPreferences("para_npv_files", MODE_PRIVATE)
                 .edit().remove("selected_config_name").apply();
         }
