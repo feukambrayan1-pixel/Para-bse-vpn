@@ -201,4 +201,34 @@ public class ParaTechSshClient {
             session = null;
         }
     }
+
+    // PARA_TECH_DIRECT_TCP_CHANNEL_V1
+    public synchronized com.jcraft.jsch.ChannelDirectTCPIP
+    openDirectTcpChannel(String host, int port) throws Exception {
+        if (session == null || !session.isConnected()) {
+            throw new IllegalStateException("Connexion SSH non disponible.");
+        }
+
+        if (host == null || host.trim().isEmpty()
+                || port < 1 || port > 65535) {
+            throw new IllegalArgumentException("Destination TCP invalide.");
+        }
+
+        com.jcraft.jsch.ChannelDirectTCPIP channel =
+            (com.jcraft.jsch.ChannelDirectTCPIP)
+                session.openChannel("direct-tcpip");
+
+        try {
+            channel.setHost(host);
+            channel.setPort(port);
+            channel.setOrgIPAddress("127.0.0.1");
+            channel.setOrgPort(0);
+            channel.connect(15000);
+            return channel;
+        } catch (Exception e) {
+            channel.disconnect();
+            throw e;
+        }
+    }
+
 }
