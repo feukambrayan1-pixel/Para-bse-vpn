@@ -478,6 +478,9 @@ public class MainActivity extends Activity {
         profileList.setOrientation(LinearLayout.VERTICAL);
         content.addView(profileList);
 
+        // PARA_TECH_PROFILE_EDIT_V1
+        final String[] editingProfile = {null};
+
         Runnable refreshProfiles = () -> {
             profileList.removeAllViews();
             org.json.JSONArray profiles =
@@ -533,7 +536,8 @@ public class MainActivity extends Activity {
             }
         };
 
-        action("ENREGISTRER LE PROFIL").setOnClickListener(v -> {
+        Button saveProfileButton = action("ENREGISTRER LE PROFIL");
+        saveProfileButton.setOnClickListener(v -> {
             String name = profileName.getText().toString().trim();
             if (name.isEmpty()) {
                 profileName.setError("Entrez un nom de profil");
