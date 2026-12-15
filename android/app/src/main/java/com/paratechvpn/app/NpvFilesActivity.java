@@ -329,6 +329,27 @@ public class NpvFilesActivity extends Activity {
                 selected.optString("name") + ".npv", 15
             );
             row.addView(info);
+            // PARA_TECH_NPV_VIEW_V1
+            Button view = new Button(this);
+            view.setText("CONSULTER");
+            view.setOnClickListener(v -> {
+                String details =
+                    "Nom : " + selected.optString("name") +
+                    "\\nHôte : " + selected.optString("host") +
+                    "\\nPort : " + selected.optString("port") +
+                    "\\nUtilisateur : " + selected.optString("username") +
+                    "\\n\\nPayload :\\n" + selected.optString("payload");
+
+                new android.app.AlertDialog.Builder(this)
+                    .setTitle("Configuration .NPV")
+                    .setMessage(details)
+                    .setPositiveButton("FERMER", null)
+                    .setNeutralButton("MODIFIER", (dialog, which) ->
+                        loadIntoForm(selected))
+                    .show();
+            });
+            row.addView(view);
+
 
             Button edit = new Button(this);
             edit.setText("MODIFIER");
