@@ -384,6 +384,24 @@ public class MainActivity extends Activity {
         selectedProfile = label("Profil : aucun profil sélectionné", 14, muted);
         content.addView(selectedProfile);
 
+        // PARA_TECH_HOME_PROFILE_V3
+        String savedName = LocalProfileStore.getSelectedProfileName(this);
+        if (!savedName.isEmpty()) {
+            selectedProfile.setText("Profil : " + savedName);
+        }
+
+        Button changeProfileButton = action("CHANGER DE PROFIL");
+        changeProfileButton.setOnClickListener(v -> openPage("PROFILS"));
+        content.addView(changeProfileButton);
+
+        Button npvButton = action("MES CONFIGURATIONS NPV");
+        npvButton.setOnClickListener(v -> {
+            startActivity(new android.content.Intent(
+                this, NpvFilesActivity.class
+            ));
+        });
+        content.addView(npvButton);
+
         Button profilesButton = action("MES PROFILS");
         profilesButton.setOnClickListener(v -> openPage("PROFILS"));
 
