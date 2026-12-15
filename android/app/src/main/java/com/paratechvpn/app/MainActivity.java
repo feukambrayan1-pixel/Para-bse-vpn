@@ -337,7 +337,20 @@ public class MainActivity extends Activity {
     }
 
     private void buildConnectionPage() {
-        content.addView(label("Bienvenue sur PARA TECH VPN", 21, white));
+        // PARA_TECH_HOME_V2
+        TextView welcome = label("PARA TECH VPN", 25, blue);
+        welcome.setGravity(Gravity.CENTER);
+        welcome.setTypeface(null, Typeface.BOLD);
+        content.addView(welcome);
+
+        TextView subtitle = label(
+            "PROTECTION • CONFIGURATION • LIBERTÉ",
+            11, muted
+        );
+        subtitle.setGravity(Gravity.CENTER);
+        content.addView(subtitle);
+
+        content.addView(label("Bienvenue", 19, white));
 
         LinearLayout statusCard = new LinearLayout(this);
         statusCard.setOrientation(LinearLayout.VERTICAL);
@@ -370,6 +383,7 @@ public class MainActivity extends Activity {
         profilesButton.setOnClickListener(v -> openPage("PROFILS"));
 
         card("Mode", "Interface de configuration PARA TECH VPN");
+        card("Vos configurations", "Gérez vos profils et fichiers .npv depuis votre téléphone.");
         card("Version", "1.0.0");
 
         refreshConnectionUI();
