@@ -93,19 +93,7 @@ public class ParaTechVpnService extends VpnService {
 
         new Thread(() -> {
             try {
-                if (!startSshConnection()) {
-                    throw new IllegalStateException(
-                        startupError.isEmpty()
-                            ? "Connexion SSH impossible."
-                            : startupError
-                    );
-                }
-
-                if (stopping) return;
-
-                socks5Server = new ParaTechSocks5Server();
-                socks5Server.start(SOCKS_LOCAL_PORT, sshClient);
-
+                // Créer d'abord l'interface VPN Android.
                 Builder builder = new Builder();
                 builder.setSession("PARA TECH VPN");
                 builder.addAddress("10.10.0.2", 32);
@@ -120,6 +108,20 @@ public class ParaTechVpnService extends VpnService {
                 }
 
                 if (stopping) return;
+
+                // Établir ensuite SSH avec le socket protégé.
+                if (!startSshConnection()) {
+                    throw new IllegalStateException(
+                        startupError.isEmpty()
+                            ? "Connexion SSH impossible."
+                            : startupError
+                    );
+                }
+
+                if (stopping) return;
+
+                socks5Server = new ParaTechSocks5Server();
+                socks5Server.start(SOCKS_LOCAL_PORT, sshClient);
 
                 showVpnNotification("Démarrage du moteur Hev...");
                 if (!HevTunnelManager.start(
