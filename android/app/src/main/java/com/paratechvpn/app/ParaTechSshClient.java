@@ -124,7 +124,18 @@ public class ParaTechSshClient {
                             throws IOException {
                         Socket socket = new Socket();
 
-                        if (!vpnService.protect(socket)) {
+                        boolean protectedSocket = vpnService.protect(socket);
+
+                        android.util.Log.e(
+                            "PARA_VPN_SSH",
+                            "protect=" + protectedSocket
+                            + " service=" + vpnService.getClass().getName()
+                            + " permission="
+                            + (VpnService.prepare(vpnService) == null)
+                            + " socketClosed=" + socket.isClosed()
+                        );
+
+                        if (!protectedSocket) {
                             socket.close();
                             throw new IOException(
                                 "Android n'a pas pu protéger le socket SSH."
