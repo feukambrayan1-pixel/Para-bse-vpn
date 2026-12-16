@@ -124,6 +124,9 @@ public class ParaTechSshClient {
                             throws IOException {
                         Socket socket = new Socket();
 
+                        // Initialiser le socket avant sa protection VPN.
+                        socket.bind(new InetSocketAddress(0));
+
                         boolean protectedSocket = vpnService.protect(socket);
 
                         android.util.Log.e(
